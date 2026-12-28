@@ -17,6 +17,12 @@ check() {  # LABEL FEWER_DRAWS QUIET_WAIT SOUND_AHEAD (each on or off)
 }
 is_on() { if [ "$1" = on ]; then echo true; else echo false; fi; }
 
+# all sounds of the game are stereo, those of other mods may be mono
+unzip -q work/build/lib/desktop-1.0.jar 'audio/sound/*.ogg' -d work/build
+class_path="work/build/tests:work/build/target/classes:work/build/lib/*"
+javac -nowarn -cp "$class_path" -d work/build/tests tests/{Changed,SoundTest}.java 2>&1 | { grep -v -e Unsafe -e '\^' -e warning || true; }
+java -cp "$class_path" lighterspire.SoundTest tests/mono.ogg work/build/audio/sound/{,*/}*.ogg
+
 play verify-without without
 check verify-all on on on
 check verify-fewer-draws on off off
