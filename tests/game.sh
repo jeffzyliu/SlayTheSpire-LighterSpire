@@ -22,7 +22,7 @@ prepare() {  # GAME.app
   app=$1
   [ -f "$app/Contents/Resources/desktop-1.0.jar" ] || die "not a Slay the Spire app: $app"
   app=$(cd "$app" && pwd)
-  local commit=476d5313e1c4f59acdc82e6abb0d1f96582a8119 modthespire basemod mod
+  local commit=92125ff22ce648ac0d27349ea970b859d9119398 modthespire basemod mod
   if [ "$(git -C "$harness" rev-parse HEAD 2> /dev/null)" != $commit ]; then
     rm -rf "$harness"
     git clone -q https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon.git "$harness"
