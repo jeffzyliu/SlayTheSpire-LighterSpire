@@ -24,8 +24,8 @@ prepare() {  # GAME.app
   app=$(cd "$app" && pwd)
   local commit=92125ff22ce648ac0d27349ea970b859d9119398 modthespire basemod mod
   if [ "$(git -C "$harness" rev-parse HEAD 2> /dev/null)" != $commit ]; then
-    rm -rf "$harness"
-    git clone -q https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon.git "$harness"
+    [ -d "$harness/.git" ] || git clone -q https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon.git "$harness"
+    git -C "$harness" fetch -q
     git -C "$harness" -c advice.detachedHead=false checkout -q $commit
   fi
 
