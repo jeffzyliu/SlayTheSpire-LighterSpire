@@ -17,8 +17,10 @@ javac -nowarn -cp "$classes" -d "$work/tests" tests/*.java 2>&1 | { grep -v -e U
 
 export LOCALAPPDATA=$work XDG_CONFIG_HOME=$work
 java=(java -Duser.home="$work" -cp "$work/tests:$classes")
-"${java[@]}" -Dlighterspire.fewerDraws=true -Dlighterspire.quietWait=true lighterspire.PatchCheck
-"${java[@]}" -Dlighterspire.fewerDraws=true -Dlighterspire.quietWait=true lighterspire.LoaderTest "$work/target/LighterSpire.jar"
+all_on=(-Dlighterspire.fewerDraws=true -Dlighterspire.quietWait=true -Dlighterspire.soundAhead=true)
+"${java[@]}" "${all_on[@]}" lighterspire.LoaderTest "$work/target/LighterSpire.jar"
+"${java[@]}" "${all_on[@]}" lighterspire.DrawsTest
+"${java[@]}" "${all_on[@]}" lighterspire.WaitTest
 switches() {  # SYSTEM [SETTINGS]: a start in a new home folder
   local home
   home=$(mktemp -d "$work/home.XXXXXX")
