@@ -16,7 +16,7 @@
     </properties>
 
     <dependencies>
-        <!-- Compile-only: all three are there when the game runs. ModTheSpire.jar contains Javassist. -->
+        <!-- Compile-only, from get-libs.sh: all three are there when the game runs. ModTheSpire.jar contains Javassist. -->
         <dependency>
             <groupId>basemod</groupId>
             <artifactId>basemod</artifactId>

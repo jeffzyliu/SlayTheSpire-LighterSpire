@@ -12,12 +12,15 @@ enum Switches {
 
     final String key, label;
     final boolean on;
+    private final boolean normal;
 
     Switches(String key, String label, boolean normal) {
         this.key = key;
         this.label = label;
+        this.normal = normal;
         SpireConfig f = Holder.FILE;
-        on = f != null && f.has(key) ? f.getBool(key) : normal;
+        String forced = System.getProperty("lighterspire." + key); // for the tests
+        on = forced != null ? Boolean.parseBoolean(forced) : f != null && f.has(key) ? f.getBool(key) : normal;
     }
 
     private static final class Holder {
@@ -46,7 +49,7 @@ enum Switches {
 
     static void save() {
         if (Holder.FILE == null) return;
-        for (Switches s : values()) if (!Holder.FILE.has(s.key)) Holder.FILE.setBool(s.key, s.on);
+        for (Switches s : values()) if (!Holder.FILE.has(s.key)) Holder.FILE.setBool(s.key, s.normal);
         write();
     }
 
