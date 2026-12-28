@@ -7,6 +7,8 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 shellcheck ./*.sh tests/*.sh
+version=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' src/main/resources/ModTheSpire.json)
+grep -q "^    <version>$version</version>" pom.xml || { echo "ModTheSpire.json has version $version, pom.xml another one" >&2; exit 1; }
 ./get-libs.sh "$work/lib"
 cp -R pom.xml src "$work/"
 mvn -B -q -f "$work/pom.xml" package

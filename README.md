@@ -12,7 +12,7 @@ This mod is not released to the steam workshop.
 
 This mod requires ModTheSpire, which can be found in the steam workshop. BaseMod is optional, and adds a settings page.
 
-Build the mod as described below. Place `LighterSpire.jar` into the `mods` folder next to `desktop-1.0.jar` in the folder of the game. On Mac that is `SlayTheSpire.app/Contents/Resources/mods`. Check the mod checkbox when launching the game with mods, and it is active.
+Download the [newest release](https://github.com/jeffzyliu/SlayTheSpire-LighterSpire/releases). Place `LighterSpire.jar` into the `mods` folder next to `desktop-1.0.jar` in the folder of the game. On Mac that is `SlayTheSpire.app/Contents/Resources/mods`. Check the mod checkbox when launching the game with mods, and it is active.
 
 To turn a part on or off, open Mods, Lighter Spire, Config in the main menu. Without BaseMod, edit `LighterSpire/switches.properties` in the preferences folder of ModTheSpire. A change applies when the game starts again.
 
