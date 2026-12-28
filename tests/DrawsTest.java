@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.megacrit.cardcrawl.cards.AbstractCard;
 import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
 import com.megacrit.cardcrawl.vfx.AbstractGameEffect;
 import java.io.ByteArrayOutputStream;
@@ -19,10 +20,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import javassist.CannotCompileException;
 import javassist.ClassPool;
 import javassist.CtClass;
 import javassist.CtConstructor;
 import javassist.CtMethod;
+import javassist.expr.ExprEditor;
+import javassist.expr.MethodCall;
 
 /** Runs the real SpriteBatch without a window, with and without Fewer Draws. */
 public final class DrawsTest {
@@ -73,16 +77,27 @@ public final class DrawsTest {
         CtMethod card = pool.get("com.megacrit.cardcrawl.cards.AbstractCard").getDeclaredMethod("render");
         card.setBody("lighterspire.DrawsTest.Script.modDraws($1);");
         pool.getAndRename("lighterspire.DrawsTest$Effect", "com.megacrit.cardcrawl.vfx.Effect");
+        CtMethod dungeon = pool.get("com.megacrit.cardcrawl.dungeons.AbstractDungeon").getDeclaredMethod("render");
+        beforeCalls(dungeon, AbstractCard.class, "lighterspire.DrawsTest.Script.modPatch();"); // ModTheSpire puts raw patches after these
         if (patched) {
             FewerDraws.BlendChanges.Raw(setBlendFunction);
-            FewerDraws.Effects.Raw(pool.get("com.megacrit.cardcrawl.dungeons.AbstractDungeon").getDeclaredMethod("render"));
+            FewerDraws.Effects.Raw(dungeon);
             FewerDraws.Cards.Raw(card);
         }
+        beforeCalls(dungeon, AbstractGameEffect.class, "lighterspire.DrawsTest.Script.effects++;"); // the raw patch of a later mod
 
         Class<?> script = new Changed(pool).loadClass("lighterspire.DrawsTest$Script");
         Method run = script.getDeclaredMethod("run", int.class);
         run.setAccessible(true);
         return (List<?>) run.invoke(null, seed);
+    }
+
+    private static void beforeCalls(CtMethod method, Class<?> type, String code) throws CannotCompileException {
+        method.instrument(new ExprEditor() {
+            @Override public void edit(MethodCall call) throws CannotCompileException {
+                if (call.getClassName().equals(type.getName())) call.replace("{ " + code + " $_ = $proceed($$); }");
+            }
+        });
     }
 
     /** Gets a name in the package of the game, because Fewer Draws goes by that. */
@@ -105,12 +120,13 @@ public final class DrawsTest {
         public static final ShortBuffer INDICES = ShortBuffer.allocate(6000);
         public static float[] vertices;
         public static Object texture;
-        public static int prefixes, postfixes;
+        public static int prefixes, postfixes, effects;
         private static final List<Object> seen = new ArrayList<Object>();
         private static String blend = "never set", mask = "never set";
         private static boolean blending;
         private static int calls, sprites;
         public static Random random;
+        private static SpriteBatch batch;
 
         public static void rendered(ShaderProgram shader) {
             calls++;
@@ -131,7 +147,7 @@ public final class DrawsTest {
             for (int i = 0; i < 2; i++) shaders.add(unsafe.allocateInstance(ShaderProgram.class));
 
             random = new Random(seed);
-            SpriteBatch batch = new SpriteBatch(100, (ShaderProgram) shaders.get(0));
+            batch = new SpriteBatch(100, (ShaderProgram) shaders.get(0));
             AbstractDungeon dungeon = new AbstractDungeon();
             batch.begin();
             for (int frame = 0; frame < 10; frame++) {
@@ -147,8 +163,13 @@ public final class DrawsTest {
             result.add(calls);
             for (Object o : seen) (o.toString().startsWith("asked") ? answers : result).add(o);
             result.addAll(answers);
-            result.add("the other mod ran " + prefixes + " and " + postfixes + " times");
+            result.add("other mods ran " + prefixes + ", " + postfixes + " and " + effects + " times");
             return result;
+        }
+
+        /** ModTheSpire lets a patch leave out the parameters that it does not need. */
+        public static void modPatch() {
+            modDraws(batch);
         }
 
         private static AbstractGameEffect gameEffect() throws Exception {

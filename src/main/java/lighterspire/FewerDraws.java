@@ -17,17 +17,17 @@ import javassist.expr.MethodCall;
 /**
  * SpriteBatch draws what it holds at every change of the blend function. Effects change it before and after each sprite,
  * so each sprite becomes a draw call. This keeps a change waiting until something is drawn with it.
- * Other mods may call OpenGL right after a change, and need the sprites drawn by then. So changes wait only while the game
- * draws its own effects, and nothing waits when anything else draws.
+ * Other mods may call OpenGL right after a change, and need the sprites drawn by then. So changes wait only in the effects
+ * of the game. Code of a mod inside such an effect can still run too early: a card that calls OpenGL before super.render, or a
+ * patch in the effect or in what it draws with, such as FontHelper.
  */
 public final class FewerDraws {
     /** The batch that the game draws its effects with, or null while it draws something else. */
     private static SpriteBatch effects;
 
-    public static void render(AbstractGameEffect effect, SpriteBatch batch) {
+    public static void beforeEffect(AbstractGameEffect effect, SpriteBatch batch) {
         if (effect.getClass().getName().startsWith("com.megacrit.cardcrawl.")) effects = batch;
         else endEffects();
-        effect.render(batch);
     }
 
     public static void endEffects() {
@@ -85,8 +85,8 @@ public final class FewerDraws {
             render.instrument(new ExprEditor() {
                 @Override public void edit(MethodCall call) throws CannotCompileException {
                     if (call.getClassName().equals(AbstractGameEffect.class.getName()) && call.getMethodName().equals("render"))
-                        call.replace("lighterspire.FewerDraws.render($0, $1);");
-                    else if ((call.getClassName() + call.getSignature().replace('/', '.')).contains(SpriteBatch.class.getName()))
+                        call.replace("{ lighterspire.FewerDraws.beforeEffect($0, $1); $_ = $proceed($$); }");
+                    else if (!call.getClassName().startsWith("java."))
                         call.replace("{ lighterspire.FewerDraws.endEffects(); $_ = $proceed($$); }");
                 }
             });
