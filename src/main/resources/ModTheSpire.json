@@ -1,0 +1,11 @@
+{
+  "modid": "lighterspire",
+  "name": "Lighter Spire",
+  "author_list": ["jeffzyliu"],
+  "description": "The same game with less work for the Mac or PC.",
+  "version": "0.1.0",
+  "sts_version": "12-18-2022",
+  "mts_version": "3.0.0",
+  "dependencies": [],
+  "optional_dependencies": ["basemod"]
+}
