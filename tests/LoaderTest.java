@@ -8,10 +8,10 @@ import java.io.File;
 import java.net.URL;
 import javassist.LoaderClassPath;
 
-/** Lets ModTheSpire patch the classes with the mod in the argument. The ModTheSpire of get-libs.sh is the oldest that the mod supports. */
+/** Lets ModTheSpire patch the classes with the mod in the argument. tests/ci.sh uses 3.6.3, which knows less than the one in the Workshop. */
 public final class LoaderTest {
     private static final String[] PATCHED = {"com.badlogic.gdx.graphics.g2d.SpriteBatch", "org.lwjgl.opengl.Display",
-            "com.megacrit.cardcrawl.core.CardCrawlGame"};
+            "com.megacrit.cardcrawl.core.CardCrawlGame", "com.megacrit.cardcrawl.dungeons.AbstractDungeon", "com.megacrit.cardcrawl.cards.AbstractCard"};
 
     public static void main(String[] args) throws Exception {
         URL[] mod = {new File(args[0]).toURI().toURL()};
@@ -22,6 +22,6 @@ public final class LoaderTest {
         Patcher.finalizePatches(loader);
 
         for (String name : PATCHED) if (!pool.get(name).isModified()) throw new AssertionError("ModTheSpire does not patch " + name);
-        System.out.println("OK: ModTheSpire of 2018 applies all patches");
+        System.out.println("OK: an old ModTheSpire applies all patches");
     }
 }

@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
+import com.megacrit.cardcrawl.vfx.AbstractGameEffect;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -60,11 +62,38 @@ public final class DrawsTest {
 
         CtClass batch = pool.get("com.badlogic.gdx.graphics.g2d.SpriteBatch");
         batch.getDeclaredMethod("setupMatrices").setBody("{}"); // native, too
-        if (patched) FewerDraws.Raw(batch.getDeclaredMethod("setBlendFunction"));
+
+        CtMethod setBlendFunction = batch.getDeclaredMethod("setBlendFunction");
+        setBlendFunction.insertBefore("lighterspire.DrawsTest.Script.prefixes++;"); // the patches of another mod
+        setBlendFunction.insertAfter("lighterspire.DrawsTest.Script.postfixes++;");
+        CtMethod card = pool.get("com.megacrit.cardcrawl.cards.AbstractCard").getDeclaredMethod("render");
+        card.setBody("lighterspire.DrawsTest.Script.modDraws($1);");
+        pool.getAndRename("lighterspire.DrawsTest$Effect", "com.megacrit.cardcrawl.vfx.Effect");
+        if (patched) {
+            FewerDraws.BlendChanges.Raw(setBlendFunction);
+            FewerDraws.Effects.Raw(pool.get("com.megacrit.cardcrawl.dungeons.AbstractDungeon").getDeclaredMethod("render"));
+            FewerDraws.Cards.Raw(card);
+        }
+
         Class<?> script = new Changed(pool).loadClass("lighterspire.DrawsTest$Script");
         Method run = script.getDeclaredMethod("run", int.class);
         run.setAccessible(true);
         return (List<?>) run.invoke(null, seed);
+    }
+
+    /** Gets a name in the package of the game, because Fewer Draws goes by that. */
+    public static final class Effect extends AbstractGameEffect {
+        @Override public void render(SpriteBatch batch) {
+            Script.gameDraws(batch);
+            if (Script.random.nextInt(20) == 0) AbstractDungeon.other.render(batch);
+            Script.gameDraws(batch);
+        }
+    }
+
+    public static final class ModEffect extends AbstractGameEffect {
+        @Override public void render(SpriteBatch batch) {
+            Script.modDraws(batch);
+        }
     }
 
     /** Lives in the class loader with the changed classes. */
@@ -72,15 +101,17 @@ public final class DrawsTest {
         public static final ShortBuffer INDICES = ShortBuffer.allocate(6000);
         public static float[] vertices;
         public static Object texture;
+        public static int prefixes, postfixes;
         private static final List<Object> seen = new ArrayList<Object>();
-        private static String blend = "never set";
+        private static String blend = "never set", mask = "never set";
         private static boolean blending;
-        private static int calls;
+        private static int calls, sprites;
+        public static Random random;
 
         public static void rendered(ShaderProgram shader) {
             calls++;
             for (int i = 0; i < vertices.length; i += 20)
-                seen.add((blending ? blend : "no blending") + " " + textures.indexOf(texture)
+                seen.add(mask + " " + (blending ? blend : "no blending") + " " + textures.indexOf(texture)
                         + " " + shaders.indexOf(shader) + " " + Arrays.toString(Arrays.copyOfRange(vertices, i, i + 20)));
         }
 
@@ -95,18 +126,45 @@ public final class DrawsTest {
             for (int i = 0; i < 2; i++) textures.add(unsafe.allocateInstance(Texture.class));
             for (int i = 0; i < 2; i++) shaders.add(unsafe.allocateInstance(ShaderProgram.class));
 
-            Random random = new Random(seed);
-            int[] functions = {GL20.GL_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA, -1};
+            random = new Random(seed);
             SpriteBatch batch = new SpriteBatch(100, (ShaderProgram) shaders.get(0));
+            AbstractDungeon dungeon = new AbstractDungeon();
             batch.begin();
-            for (int i = 0; i < 400; i++) {
+            for (int frame = 0; frame < 10; frame++) {
+                AbstractDungeon.effectList.clear();
+                for (int i = 0; i < 20; i++) AbstractDungeon.effectList.add(random.nextInt(10) == 0 ? new ModEffect() : gameEffect());
+                dungeon.render(batch);
+                gameDraws(batch);
+            }
+            batch.end();
+
+            // an answer may come before or after the sprites that wait, so the answers go to the end
+            List<Object> result = new ArrayList<Object>(), answers = new ArrayList<Object>();
+            result.add(calls);
+            for (Object o : seen) (o.toString().startsWith("asked") ? answers : result).add(o);
+            result.addAll(answers);
+            result.add("the other mod ran " + prefixes + " and " + postfixes + " times");
+            return result;
+        }
+
+        private static AbstractGameEffect gameEffect() throws Exception {
+            return (AbstractGameEffect) Class.forName("com.megacrit.cardcrawl.vfx.Effect").getDeclaredConstructor().newInstance();
+        }
+
+        private static void draw(SpriteBatch batch, int texture) {
+            batch.draw((Texture) textures.get(texture), sprites++, 0, 10, 10);
+        }
+
+        public static void gameDraws(SpriteBatch batch) {
+            int[] functions = {GL20.GL_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA, -1};
+            for (int i = random.nextInt(6); i >= 0; i--) {
                 int kind = random.nextInt(100);
-                if (kind < 60) { // as the effects of the game do it
+                if (kind < 60) { // as most effects do it
                     batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
-                    batch.draw((Texture) textures.get(0), i, seed, 10, 10);
+                    draw(batch, 0);
                     batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
                 } else if (kind < 75) batch.setBlendFunction(functions[random.nextInt(8) == 0 ? 3 : 0], functions[1 + random.nextInt(2)]);
-                else if (kind < 90) batch.draw((Texture) textures.get(random.nextInt(12) == 0 ? 1 : 0), i, seed, 10, 10);
+                else if (kind < 90) draw(batch, random.nextInt(12) == 0 ? 1 : 0);
                 else if (kind < 92) batch.setColor(random.nextFloat(), 1, 1, 1);
                 else if (kind < 94) seen.add("asked: " + batch.getBlendSrcFunc() + " " + batch.getBlendDstFunc());
                 else if (kind < 95) batch.disableBlending();
@@ -118,20 +176,32 @@ public final class DrawsTest {
                     batch.begin();
                 }
             }
-            batch.end();
+            // two changes, of which one is always new: without the mod, nothing is left to draw after them
+            batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE);
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        }
 
-            // an answer may come before or after the sprites that wait, so the answers go to the end
-            List<Object> result = new ArrayList<Object>(), answers = new ArrayList<Object>();
-            result.add(calls);
-            for (Object o : seen) (o.toString().startsWith("asked") ? answers : result).add(o);
-            result.addAll(answers);
-            return result;
+        /** Calls OpenGL where a mod can, because libGDX without this mod has nothing left to draw there. */
+        public static void modDraws(SpriteBatch batch) {
+            Gdx.gl20.glColorMask(false, false, false, random.nextBoolean());
+            batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ZERO);
+            draw(batch, 0);
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+            Gdx.gl20.glColorMask(true, true, true, random.nextBoolean());
+            draw(batch, 0);
+
+            batch.setBlendFunction(-1, -1);
+            Gdx.gl20.glBlendFuncSeparate(GL20.GL_ZERO, GL20.GL_ONE, GL20.GL_ONE, random.nextInt(2));
+            draw(batch, 0);
+            batch.flush();
+            batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         }
 
         private static <T> T proxy(Class<T> type) {
             return type.cast(Proxy.newProxyInstance(Script.class.getClassLoader(), new Class<?>[] {type}, new InvocationHandler() {
                 @Override public Object invoke(Object p, Method m, Object[] a) {
-                    if (m.getName().equals("glBlendFunc")) blend = a[0] + "," + a[1];
+                    if (m.getName().startsWith("glBlendFunc")) blend = Arrays.toString(a);
+                    if (m.getName().equals("glColorMask")) mask = Arrays.toString(a);
                     if (m.getName().equals("glEnable") && a[0].equals(GL20.GL_BLEND)) blending = true;
                     if (m.getName().equals("glDisable") && a[0].equals(GL20.GL_BLEND)) blending = false;
                     if (m.getReturnType() == int.class) return 100;

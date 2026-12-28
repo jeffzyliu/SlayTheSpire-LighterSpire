@@ -2,7 +2,10 @@ package lighterspire;
 
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import java.util.concurrent.locks.LockSupport;
+import javassist.CannotCompileException;
 import javassist.CtBehavior;
+import javassist.expr.ExprEditor;
+import javassist.expr.MethodCall;
 import org.lwjgl.opengl.Display;
 
 /** LWJGL spins for the last millisecond or more before a frame is due. This sleeps instead. */
@@ -12,7 +15,12 @@ public final class QuietWait {
     private static long next = System.nanoTime();
 
     public static void Raw(CtBehavior sync) throws Exception {
-        if (Switches.QUIET_WAIT.on) sync.insertBefore("{ lighterspire.QuietWait.sync($1); return; }");
+        if (!Switches.QUIET_WAIT.on) return;
+        sync.instrument(new ExprEditor() {
+            @Override public void edit(MethodCall call) throws CannotCompileException {
+                if (call.getClassName().equals("org.lwjgl.opengl.Sync")) call.replace("lighterspire.QuietWait.sync($1);");
+            }
+        });
     }
 
     public static void sync(int fps) {
