@@ -2,7 +2,6 @@ package lighterspire;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
-import com.evacipated.cardcrawl.modthespire.lib.SpireRawPatch;
 import javassist.CtBehavior;
 import javassist.CtClass;
 import javassist.CtField;
@@ -14,8 +13,7 @@ import javassist.CtMethod;
  */
 @SpirePatch(clz = SpriteBatch.class, method = "setBlendFunction")
 public final class FewerDraws {
-    @SpireRawPatch
-    public static void raw(CtBehavior setBlendFunction) throws Exception {
+    public static void Raw(CtBehavior setBlendFunction) throws Exception {
         if (!Switches.FEWER_DRAWS.on) return;
         CtClass c = setBlendFunction.getDeclaringClass();
         c.addField(CtField.make("private boolean blendWaits;", c));

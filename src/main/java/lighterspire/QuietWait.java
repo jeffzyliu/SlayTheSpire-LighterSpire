@@ -1,7 +1,6 @@
 package lighterspire;
 
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
-import com.evacipated.cardcrawl.modthespire.lib.SpireRawPatch;
 import java.util.concurrent.locks.LockSupport;
 import javassist.CtBehavior;
 import org.lwjgl.opengl.Display;
@@ -12,8 +11,7 @@ public final class QuietWait {
     private static final long SPIN_NANOS = 100000;
     private static long next = System.nanoTime();
 
-    @SpireRawPatch
-    public static void raw(CtBehavior sync) throws Exception {
+    public static void Raw(CtBehavior sync) throws Exception {
         if (Switches.QUIET_WAIT.on) sync.insertBefore("{ lighterspire.QuietWait.sync($1); return; }");
     }
 

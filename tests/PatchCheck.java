@@ -86,7 +86,7 @@ public final class PatchCheck {
 
         CtClass batch = pool.get("com.badlogic.gdx.graphics.g2d.SpriteBatch");
         batch.getDeclaredMethod("setupMatrices").setBody("{}"); // native, too
-        if (patched) FewerDraws.raw(batch.getDeclaredMethod("setBlendFunction"));
+        if (patched) FewerDraws.Raw(batch.getDeclaredMethod("setBlendFunction"));
         Class<?> script = new Changed(pool).loadClass("lighterspire.PatchCheck$Script");
         Method run = script.getDeclaredMethod("run", int.class);
         run.setAccessible(true);
@@ -171,7 +171,7 @@ public final class PatchCheck {
         ClassPool pool = new ClassPool(true);
         CtClass display = pool.get("org.lwjgl.opengl.Display");
         display.getClassInitializer().setBody("{}"); // it loads the native library
-        QuietWait.raw(display.getDeclaredMethod("sync"));
+        QuietWait.Raw(display.getDeclaredMethod("sync"));
         Method sync = new Changed(pool).loadClass("org.lwjgl.opengl.Display").getMethod("sync", int.class);
 
         ThreadMXBean threads = ManagementFactory.getThreadMXBean();

@@ -18,6 +18,7 @@ javac -nowarn -cp "$classes" -d "$work/tests" tests/*.java 2>&1 | { grep -v -e U
 export LOCALAPPDATA=$work XDG_CONFIG_HOME=$work
 java=(java -Duser.home="$work" -cp "$work/tests:$classes")
 "${java[@]}" -Dlighterspire.fewerDraws=true -Dlighterspire.quietWait=true lighterspire.PatchCheck
+"${java[@]}" -Dlighterspire.fewerDraws=true -Dlighterspire.quietWait=true lighterspire.LoaderTest "$work/target/LighterSpire.jar"
 diff - <(for system in "Mac OS X" "Windows 11" Linux; do "${java[@]}" lighterspire.DefaultsTest "$system"; done) << END
 Mac OS X: fewerDraws on  quietWait on  soundAhead on
 Windows 11: fewerDraws on  quietWait off  soundAhead on
