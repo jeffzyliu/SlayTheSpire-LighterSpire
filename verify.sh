@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Decode all sounds of the game as the mod does, and as the game does. Then play the same scripted game without the mod and with it.
-# Both games must go through the same states, and every part of the mod must work.
+# Decode all sounds of the game as the mod does, and as the game does. Then play the same scripted game without the mod and with it,
+# once with each ModTheSpire in the Workshop folder. All games must go through the same states, and every part of the mod must work.
 # Takes some minutes. The game hides its window, so you can go on working.
 # Usage: ./verify.sh [GAME.app]     default: the game in the Steam folder
 # Needs a Mac with Apple Silicon, the Command Line Tools, maven, a JDK (9 or newer), and ModTheSpire and BaseMod from the Workshop.
@@ -25,5 +25,8 @@ check() {  # LABEL
 }
 
 play verify-without without
-check verify-with
+for item in $(modthespires); do
+  use_modthespire "$item" "$sets/with"
+  check "verify-with-modthespire-$item"
+done
 echo "OK: the game plays the same with the mod"

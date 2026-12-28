@@ -5,41 +5,47 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 steam="$HOME/Library/Application Support/Steam/steamapps"
+workshop=$steam/workshop/content/646570
 harness=$PWD/work/harness
 runs=$harness/work/runs
 sets=$PWD/work/sets
 
 die() { echo "FAILED: $*" >&2; exit 1; }
 
-find_mod() {  # NAME.jar
-  local found
-  found=$(find "$steam/workshop/content/646570" -name "$1" 2> /dev/null | sed -n 1p)
-  [ -n "$found" ] || die "$1 is not in the Steam Workshop folder: subscribe to it"
-  echo "$found"
+workshop_items() {  # NAME.jar: the Workshop items that have it
+  local item
+  for item in "$workshop"/*/; do [ ! -f "$item/$1" ] || basename "$item"; done
 }
+modthespires() {  # the Workshop items with ModTheSpire: the official one first, then changed copies, which some players have
+  local official=1605060445
+  { workshop_items ModTheSpire.jar | grep -x $official; workshop_items ModTheSpire.jar | grep -vx $official; } || true
+}
+use_modthespire() { cp "$workshop/$1/ModTheSpire.jar" "$2/"; }  # ITEM DIR
 
 prepare() {  # GAME.app
   app=$1
   [ -f "$app/Contents/Resources/desktop-1.0.jar" ] || die "not a Slay the Spire app: $app"
   app=$(cd "$app" && pwd)
-  local commit=92125ff22ce648ac0d27349ea970b859d9119398 modthespire basemod mod
+  local commit=92125ff22ce648ac0d27349ea970b859d9119398 modthespire basemod mod set
   if [ "$(git -C "$harness" rev-parse HEAD 2> /dev/null)" != $commit ]; then
     [ -d "$harness/.git" ] || git clone -q https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon.git "$harness"
     git -C "$harness" fetch -q
     git -C "$harness" -c advice.detachedHead=false checkout -q $commit
   fi
 
-  modthespire=$(find_mod ModTheSpire.jar)
-  basemod=$(find_mod BaseMod.jar)
+  modthespire=$(modthespires | sed -n 1p)
+  basemod=$(workshop_items BaseMod.jar | sed -n 1p)
+  [ -n "$modthespire" ] && [ -n "$basemod" ] || die "ModTheSpire or BaseMod is not in the Steam Workshop folder: subscribe to it"
   rm -rf work/build "$sets"
   mkdir -p work/build/lib "$sets"/{without,with}/mods
   cp -R pom.xml src work/build/
-  cp "$app/Contents/Resources/desktop-1.0.jar" "$modthespire" "$basemod" work/build/lib/
+  cp "$app/Contents/Resources/desktop-1.0.jar" "$workshop/$basemod/BaseMod.jar" work/build/lib/
+  use_modthespire "$modthespire" work/build/lib
   mvn -B -q -f work/build/pom.xml package || die "the build"
 
   for set in without with; do
-    cp "$modthespire" "$sets/$set/"
-    cp "$basemod" "$sets/$set/mods/"
+    use_modthespire "$modthespire" "$sets/$set"
+    cp work/build/lib/BaseMod.jar "$sets/$set/mods/"
     for mod in ${MODS:+"$MODS"/*.jar}; do cp "$mod" "$sets/$set/mods/"; done
     rm -f "$sets/$set/mods/"{LighterSpire,lighterspire}.jar
   done
