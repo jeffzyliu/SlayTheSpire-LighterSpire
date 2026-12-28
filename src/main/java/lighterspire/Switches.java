@@ -57,7 +57,10 @@ enum Switches {
     }
 
     void choose(boolean value) {
-        if (Holder.FILE == null) return;
+        if (Holder.FILE == null) {
+            System.err.println("lighterspire: cannot save " + key + ", delete or repair LighterSpire/switches.properties first");
+            return;
+        }
         Holder.FILE.setBool(key, value);
         write();
     }
