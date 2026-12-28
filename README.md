@@ -18,17 +18,17 @@ To turn a part on or off, open Mods, Lighter Spire, Config in the main menu. Wit
 
 ## Measured
 
-On an M4 Pro at a 60 fps cap, in a 1280x720 window, with 18 other mods and an arm64 build of the game ([SlayTheSpire-AppleSilicon](https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon)). A script played three fights, with a pause of 2 s before each decision. Medians, with the range in brackets. The runs with the mod came after the runs without it, not in alternation.
+`./bench.sh` on an M4 Pro at a 60 fps cap, in a 1280x720 window, with BaseMod and an arm64 build of the game ([SlayTheSpire-AppleSilicon](https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon)). A script played three fights. Medians, with the range in brackets.
 
-| | without (5 runs) | with (3 runs) |
+| | without (3 runs) | with (3 runs) |
 |---|---|---|
-| processor power, W | 0.454 (0.416-0.469) | 0.306 (0.304-0.307) |
-| draw calls per frame | 475 | 210 |
-| loading act 1, ms | 335 | 225 |
-| frames over 20 ms | 12 (7-17) | 10 (9-12) |
-| memory at the end, MB | 2727 | 2847 |
+| processor power, W | 0.464 (0.458-0.488) | 0.273 (0.268-0.278) |
+| processor use, % of one core | 35 (35-35) | 30 (30-30) |
+| loading act 1, ms | 288 (286-300) | 186 (184-193) |
+| frames over 20 ms | 5 (3-9) | 5 (4-21) |
+| memory at the end, MB | 2483 (2433-2523) | 2540 (2536-2599) |
 
-The number of slow frames did not clearly change.
+The number of slow frames did not clearly change. In an earlier test with 18 other mods, draw calls went from 475 to 210 per frame.
 
 A scripted game went through the same game states with all parts off, with each part alone and with all of them on.
 
@@ -36,6 +36,19 @@ Not tested: Windows, Linux, the Intel version of the game, running on battery, a
 
 ## Building
 
-You need maven and Java 9 or newer. Place these jars into the `lib` directory: `desktop-1.0.jar` from the game, and `ModTheSpire.jar` and `BaseMod.jar` from the steam workshop downloads folder. Then run `mvn package`. The mod is built into `target/LighterSpire.jar`.
+You need maven and a JDK, 9 or newer. You do not need the game:
 
-`tests/DefaultsTest.java` prints which parts are on at a first start on another system. The top of the file says how to run it.
+```
+./get-libs.sh
+mvn package
+```
+
+`get-libs.sh` downloads the libraries that the game uses into `lib`, and builds stand-ins for the few classes of the game that the mod names. The mod is built into `target/LighterSpire.jar`. Its contents are the same as with the jars of the game.
+
+## Testing
+
+- `./verify.sh` plays a scripted game without the mod, with it, and with each part alone. All must go through the same game states. It takes some minutes, and the window stays hidden.
+- `./bench.sh` measures power, loading and slow frames with and without the mod. `MODS=DIR ./bench.sh` does it together with other mods.
+- `tests/ci.sh` needs no game, and GitHub runs it for every change. It builds the mod, applies the patches to the real classes of libGDX and LWJGL, and checks that Fewer Draws draws the same sprites.
+
+The first two play the real game in a copy, without Steam and without your saves. They need a Mac with Apple Silicon, ModTheSpire and BaseMod from the steam workshop, and the Command Line Tools.
