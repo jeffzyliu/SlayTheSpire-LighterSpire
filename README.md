@@ -2,7 +2,7 @@
 
 A ModTheSpire mod for Slay the Spire. The game plays the same, with less work for the processor and the graphics driver. It has three parts, each with its own switch:
 
-- **Fewer Draws**: effects change the blend mode before and after each sprite, and each change ends a draw call. The mod keeps a change waiting until something is drawn with it, so many sprites go into one call.
+- **Fewer Draws**: effects change the blend mode before and after each sprite, and each change ends a draw call. The mod keeps a change waiting until something is drawn with it, so many sprites go into one call. Only changes in the effects of the game itself wait, so other mods draw as before.
 - **Quiet Wait**: while the game waits for the next frame, it keeps a processor core busy for a millisecond or more. The mod lets it sleep instead. On by default only on macOS, because Java 8 on Windows rounds short sleeps to whole milliseconds.
 - **Sound Ahead**: the game decodes a sound when it plays it for the first time, in the middle of a frame. The mod decodes most sounds after the start, on a thread of its own. This takes about 120 MB of memory.
 
@@ -14,7 +14,7 @@ This mod requires ModTheSpire, which can be found in the steam workshop. BaseMod
 
 Download the [newest release](https://github.com/jeffzyliu/SlayTheSpire-LighterSpire/releases). Place `LighterSpire.jar` into the `mods` folder next to `desktop-1.0.jar` in the folder of the game. On Mac that is `SlayTheSpire.app/Contents/Resources/mods`. Check the mod checkbox when launching the game with mods, and it is active.
 
-To turn a part on or off, open Mods, Lighter Spire, Config in the main menu. Without BaseMod, edit `LighterSpire/switches.properties` in the preferences folder of ModTheSpire. A change applies when the game starts again.
+To turn a part on or off, open Mods, Lighter Spire, Config in the main menu. Without BaseMod, edit `LighterSpire/switches.properties` in the preferences folder of ModTheSpire. Anything but `true` or `false` there means the default. A change applies when the game starts again.
 
 ## Measured
 
@@ -28,11 +28,11 @@ To turn a part on or off, open Mods, Lighter Spire, Config in the main menu. Wit
 | frames over 20 ms | 5 (3-9) | 5 (4-21) |
 | memory at the end, MB | 2483 (2433-2523) | 2540 (2536-2599) |
 
-The number of slow frames did not clearly change. In an earlier test with 18 other mods, draw calls went from 475 to 210 per frame.
+The number of slow frames did not clearly change. In a fight, `totalRenderCalls` of the game's SpriteBatch went from 541 to 183 per frame, and with 18 other mods from 628 to 207.
 
-A scripted game went through the same game states with all parts off, with each part alone and with all of them on.
+A scripted game went through the same game states with and without the mod.
 
-Not tested: Windows, Linux, the Intel version of the game, running on battery, and frame rates over 60 fps. By its design Fewer Draws and Sound Ahead should work there too.
+Not tested: Windows, Linux, running on battery, and frame rates over 60 fps. On the Intel version of the game, the scripted game passed, but nothing was measured. By its design Fewer Draws and Sound Ahead should work there too.
 
 ## Building
 
@@ -47,8 +47,8 @@ mvn package
 
 ## Testing
 
-- `./verify.sh` plays a scripted game without the mod, with it, and with each part alone. All must go through the same game states. It takes some minutes, and the window stays hidden.
+- `./verify.sh` checks that the mod decodes every sound as the game does. Then it plays a scripted game without the mod and with it, once for each ModTheSpire in the Workshop folder. All games must go through the same states, and the log must say that each part works. It takes some minutes, and the window stays hidden.
 - `./bench.sh` measures power, loading and slow frames with and without the mod. `MODS=DIR ./bench.sh` does it together with other mods.
-- `tests/ci.sh` needs no game, and GitHub runs it for every change. It builds the mod, applies the patches to the real classes of libGDX and LWJGL, and checks that Fewer Draws draws the same sprites.
+- `tests/ci.sh` needs no game, and GitHub runs it for every change. It builds the mod, lets an old ModTheSpire apply it, and applies the patches to the real classes of libGDX and LWJGL. Fewer Draws must draw the same sprites, also next to a mod that calls OpenGL itself, and Quiet Wait must keep the time. It does not check the sounds, because it does not have the decoder of the game.
 
 The first two play the real game in a copy, without Steam and without your saves. They need a Mac with Apple Silicon, ModTheSpire and BaseMod from the steam workshop, and the Command Line Tools.
