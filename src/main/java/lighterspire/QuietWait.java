@@ -24,6 +24,7 @@ public final class QuietWait {
     }
 
     public static void sync(int fps) {
+        Switches.QUIET_WAIT.works();
         if (fps <= 0) return;
         // macOS ends a sleep late, by up to about half its length
         for (long left; (left = next - System.nanoTime()) > SPIN_NANOS;) LockSupport.parkNanos(left / 2);

@@ -41,6 +41,10 @@ public final class FewerDraws {
         return batch == effects;
     }
 
+    public static void changeWaits() {
+        Switches.FEWER_DRAWS.works();
+    }
+
     @SpirePatch(clz = SpriteBatch.class, method = "setBlendFunction")
     public static final class BlendChanges {
         public static void Raw(CtBehavior setBlendFunction) throws Exception {
@@ -55,7 +59,8 @@ public final class FewerDraws {
                     if (!call.getMethodName().equals("flush")) return;
                     call.replace("if (idx == 0 || !lighterspire.FewerDraws.mayWait(this)) $_ = $proceed($$);"
                             + "else if (!blendWaits) {"
-                            + "blendWaits = true; heldSrcFunc = blendSrcFunc; heldDstFunc = blendDstFunc; }");
+                            + "blendWaits = true; heldSrcFunc = blendSrcFunc; heldDstFunc = blendDstFunc;"
+                            + "lighterspire.FewerDraws.changeWaits(); }");
                 }
             });
             CtMethod flush = batch.getDeclaredMethod("flush");

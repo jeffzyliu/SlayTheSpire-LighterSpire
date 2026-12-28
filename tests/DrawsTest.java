@@ -9,6 +9,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
 import com.megacrit.cardcrawl.vfx.AbstractGameEffect;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -25,6 +27,8 @@ import javassist.CtMethod;
 /** Runs the real SpriteBatch without a window, with and without Fewer Draws. */
 public final class DrawsTest {
     public static void main(String[] args) throws Exception {
+        PrintStream out = System.out;
+        System.setOut(new PrintStream(new ByteArrayOutputStream())); // each seed loads the mod again, which then says that it works
         int before = 0, after = 0;
         for (int seed = 0; seed < 300; seed++) {
             List<?> plain = draw(seed, false), patched = draw(seed, true);
@@ -36,7 +40,7 @@ public final class DrawsTest {
             }
         }
         if (after * 2 > before) throw new AssertionError(after + " draw calls instead of " + before);
-        System.out.println("OK: Fewer Draws draws the same sprites with " + after + " draw calls instead of " + before);
+        out.println("OK: Fewer Draws draws the same sprites with " + after + " draw calls instead of " + before);
     }
 
     /** The number of draw calls, then what each sprite was drawn with. */

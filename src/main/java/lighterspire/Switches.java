@@ -13,6 +13,7 @@ enum Switches {
     final String key, label;
     final boolean on;
     private final boolean normal;
+    private boolean worked;
 
     Switches(String key, String label, boolean normal) {
         this.key = key;
@@ -73,6 +74,13 @@ enum Switches {
         } catch (IOException e) {
             System.err.println("lighterspire: cannot save the switches, " + e);
         }
+    }
+
+    /** Each part calls this from the place it was patched into, so the log shows what is really in the game. */
+    void works() {
+        if (worked) return;
+        worked = true;
+        System.out.println("lighterspire: " + key + " works");
     }
 
     static String describe() {

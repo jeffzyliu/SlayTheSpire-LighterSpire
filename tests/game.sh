@@ -46,10 +46,9 @@ prepare() {  # GAME.app
   cp work/build/target/LighterSpire.jar "$sets/with/mods/"
 }
 
-play() {  # LABEL with|without [JAVA OPTION...]: the result is in $runs/LABEL
+play() {  # LABEL with|without: the result is in $runs/LABEL
   local label=$1 set=$2
-  shift 2
-  JAVA_TOOL_OPTIONS="$*" STS_MODS=$sets/$set "$harness/tests/run-game.sh" "$app" "$label" > "$sets/$label.log" 2>&1 ||
+  STS_MODS=$sets/$set "$harness/tests/run-game.sh" "$app" "$label" > "$sets/$label.log" 2>&1 ||
     { tail -20 "$sets/$label.log" >&2; die "$label; see $runs/$label/game.log"; }
 }
 same_states() { "$harness/tests/compare-runs.sh" "$runs/$1/out/trace.jsonl" "$runs/$2/out/trace.jsonl"; }  # LABEL LABEL
