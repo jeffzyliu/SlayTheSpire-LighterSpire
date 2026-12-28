@@ -18,9 +18,11 @@ enum Switches {
         this.key = key;
         this.label = label;
         this.normal = normal;
-        SpireConfig f = Holder.FILE;
         String forced = System.getProperty("lighterspire." + key); // for the tests
-        on = forced != null ? Boolean.parseBoolean(forced) : f != null && f.has(key) ? f.getBool(key) : normal;
+        on = forced != null ? Boolean.parseBoolean(forced) : chosen();
+
+        if (inFile() && !isValid(text()))
+            System.err.println("lighterspire: " + key + " in the settings file is neither true nor false, so it is " + normal);
     }
 
     private static final class Holder {
@@ -29,7 +31,7 @@ enum Switches {
         private static SpireConfig open() {
             try {
                 return new SpireConfig("LighterSpire", "switches");
-            } catch (IOException e) {
+            } catch (IOException | IllegalArgumentException e) { // the second: a broken escape in the file
                 System.err.println("lighterspire: cannot read the switches, " + e);
                 return null;
             }
@@ -38,7 +40,19 @@ enum Switches {
 
     /** What the file says now, which can differ from {@link #on} until the next start. */
     boolean chosen() {
-        return Holder.FILE != null && Holder.FILE.has(key) ? Holder.FILE.getBool(key) : on;
+        return inFile() && isValid(text()) ? Boolean.parseBoolean(text()) : normal;
+    }
+
+    private boolean inFile() {
+        return Holder.FILE != null && Holder.FILE.has(key);
+    }
+
+    private String text() {
+        return Holder.FILE.getString(key).trim();
+    }
+
+    private static boolean isValid(String text) {
+        return text.equalsIgnoreCase("true") || text.equalsIgnoreCase("false");
     }
 
     void choose(boolean value) {
@@ -49,7 +63,7 @@ enum Switches {
 
     static void save() {
         if (Holder.FILE == null) return;
-        for (Switches s : values()) if (!Holder.FILE.has(s.key)) Holder.FILE.setBool(s.key, s.normal);
+        for (Switches s : values()) if (!s.inFile()) Holder.FILE.setBool(s.key, s.normal);
         write();
     }
 
