@@ -17,10 +17,26 @@ javac -nowarn -cp "$classes" -d "$work/tests" tests/*.java 2>&1 | { grep -v -e U
 
 export LOCALAPPDATA=$work XDG_CONFIG_HOME=$work
 java=(java -Duser.home="$work" -cp "$work/tests:$classes")
-"${java[@]}" -Dlighterspire.fewerDraws=true -Dlighterspire.quietWait=true lighterspire.PatchCheck
-diff - <(for system in "Mac OS X" "Windows 11" Linux; do "${java[@]}" lighterspire.DefaultsTest "$system"; done) << END
+all_on=(-Dlighterspire.fewerDraws=true -Dlighterspire.quietWait=true -Dlighterspire.soundAhead=true)
+"${java[@]}" "${all_on[@]}" lighterspire.LoaderTest "$work/target/LighterSpire.jar"
+"${java[@]}" "${all_on[@]}" lighterspire.DrawsTest
+"${java[@]}" "${all_on[@]}" lighterspire.WaitTest
+switches() {  # SYSTEM [SETTINGS]: a start in a new home folder
+  local home
+  home=$(mktemp -d "$work/home.XXXXXX")
+  LOCALAPPDATA=$home XDG_CONFIG_HOME=$home "${java[@]}" -Duser.home="$home" lighterspire.SwitchesTest "$@"
+}
+diff - <(for system in "Mac OS X" "Windows 11" Linux; do switches "$system"; done) << END
 Mac OS X: fewerDraws on  quietWait on  soundAhead on
 Windows 11: fewerDraws on  quietWait off  soundAhead on
 Linux: fewerDraws on  quietWait off  soundAhead on
 END
 echo "OK: the first start has the right parts on"
+diff - <(switches Linux $'fewerDraws= FALSE \nquietWait=true \nsoundAhead=on'; switches Linux 'fewerDraws=\uZZZZ'; switches Linux '') << 'END'
+lighterspire: soundAhead in the settings file is neither true nor false, so it is true
+Linux: fewerDraws off  quietWait on  soundAhead on
+lighterspire: cannot read the switches, java.lang.IllegalArgumentException: Malformed \uxxxx encoding.
+Linux: fewerDraws on  quietWait off  soundAhead on
+Linux: fewerDraws on  quietWait off  soundAhead on
+END
+echo "OK: a damaged settings file does no harm"

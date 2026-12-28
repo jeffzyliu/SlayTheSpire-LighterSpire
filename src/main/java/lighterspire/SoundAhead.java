@@ -96,17 +96,8 @@ public final class SoundAhead extends Thread {
         byte[] file = Gdx.files.internal(path).readBytes();
         long size = decodedSize(file);
         if (size > MAX_SOUND_BYTES && !anySize || total + size > MAX_TOTAL_BYTES) return;
-        OggInputStream in = new OggInputStream(new ByteArrayInputStream(file));
-        final int channels = in.getChannels(), rate = in.getSampleRate();
-        ByteArrayOutputStream out = new ByteArrayOutputStream((int) size + 4096);
-        byte[] part = new byte[2048];
-        while (!in.atEnd()) {
-            int n = in.read(part);
-            if (n == -1) break;
-            out.write(part, 0, n);
-        }
-        final byte[] samples = out.toByteArray();
-        total += samples.length;
+        final Decoded decoded = decode(file);
+        total += decoded.samples.length;
         waiting.acquire();
         Gdx.app.postRunnable(new Runnable() {
             @Override public void run() {
@@ -116,7 +107,7 @@ public final class SoundAhead extends Thread {
                         return;
                     }
                     OpenALSound s = new OpenALSound(audio);
-                    setup.invoke(s, samples, channels, rate);
+                    setup.invoke(s, decoded.samples, decoded.channels, decoded.rate);
                     sound.set(effect, s);
                     loaded++;
                 } catch (Exception e) {
@@ -126,6 +117,29 @@ public final class SoundAhead extends Thread {
                 }
             }
         });
+    }
+
+    static final class Decoded {
+        final byte[] samples;
+        final int channels, rate;
+
+        Decoded(byte[] samples, int channels, int rate) {
+            this.samples = samples;
+            this.channels = channels;
+            this.rate = rate;
+        }
+    }
+
+    static Decoded decode(byte[] file) {
+        OggInputStream in = new OggInputStream(new ByteArrayInputStream(file));
+        ByteArrayOutputStream out = new ByteArrayOutputStream((int) decodedSize(file) + 4096);
+        byte[] part = new byte[2048];
+        while (!in.atEnd()) {
+            int n = in.read(part);
+            if (n == -1) break;
+            out.write(part, 0, n);
+        }
+        return new Decoded(out.toByteArray(), in.getChannels(), in.getSampleRate());
     }
 
     /** Bytes of 16-bit samples, from the sample count in the last Ogg page. */
