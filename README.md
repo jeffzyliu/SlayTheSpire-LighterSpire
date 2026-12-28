@@ -2,8 +2,8 @@
 
 A ModTheSpire mod for Slay the Spire. The game plays the same, with less work for the processor and the graphics driver. It has three parts, each with its own switch:
 
-- **Fewer Draws**: effects change the blend mode before and after each sprite, and each change ends a draw call. The mod keeps a change waiting until something is drawn with it, so many sprites go into one call. Only changes in the effects of the game itself wait, so other mods draw as before.
-- **Quiet Wait**: while the game waits for the next frame, it keeps a processor core busy for a millisecond or more. The mod lets it sleep instead. On by default only on macOS, because Java 8 on Windows rounds short sleeps to whole milliseconds.
+- **Fewer Draws**: effects change the blend mode before and after each sprite, and each change ends a draw call. The mod keeps a change waiting until something is drawn with it, so many sprites go into one call. Only changes in the effects of the game itself wait. A mod that calls OpenGL from inside such an effect, for example in a card or a text that the effect shows, can still look wrong.
+- **Quiet Wait**: while the game waits for the next frame, it keeps a processor core busy for a millisecond or more. The mod lets it sleep instead. When other programs use all cores, frames can come some milliseconds later than without the mod: then turn this part off. On by default only on macOS, because Java 8 on Windows rounds short sleeps to whole milliseconds.
 - **Sound Ahead**: the game decodes a sound when it plays it for the first time, in the middle of a frame. The mod decodes most sounds after the start, on a thread of its own. This takes about 120 MB of memory.
 
 This mod is not released to the steam workshop.
@@ -18,7 +18,7 @@ To turn a part on or off, open Mods, Lighter Spire, Config in the main menu. Wit
 
 ## Measured
 
-`./bench.sh` on an M4 Pro at a 60 fps cap, in a 1280x720 window, with BaseMod and an arm64 build of the game ([SlayTheSpire-AppleSilicon](https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon)). A script played three fights. Medians, with the range in brackets.
+`./bench.sh` on an M4 Pro at a 60 fps cap, in a 1280x720 window, with BaseMod and an arm64 build of the game ([SlayTheSpire-AppleSilicon](https://github.com/jeffzyliu/SlayTheSpire-AppleSilicon)). A script played three fights. Medians, with the range in brackets. The table is from the first version of Fewer Draws, which let the changes of other mods wait too.
 
 | | without (3 runs) | with (3 runs) |
 |---|---|---|
@@ -28,7 +28,7 @@ To turn a part on or off, open Mods, Lighter Spire, Config in the main menu. Wit
 | frames over 20 ms | 5 (3-9) | 5 (4-21) |
 | memory at the end, MB | 2483 (2433-2523) | 2540 (2536-2599) |
 
-The number of slow frames did not clearly change. In a fight, `totalRenderCalls` of the game's SpriteBatch went from 541 to 183 per frame, and with 18 other mods from 628 to 207.
+The number of slow frames did not clearly change. In a fight, `totalRenderCalls` of the game's SpriteBatch went from 541 to 183 per frame, and with 18 other mods from 628 to 207. That is the present version, one run each.
 
 A scripted game went through the same game states with and without the mod.
 
