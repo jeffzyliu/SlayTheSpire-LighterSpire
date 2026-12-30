@@ -16,7 +16,8 @@
     </properties>
 
     <dependencies>
-        <!-- Compile-only, from get-libs.sh: all three are there when the game runs. ModTheSpire.jar contains Javassist. -->
+        <!-- Compile-only, from get-libs.sh: all three are there when the game runs. ModTheSpire.jar contains Javassist.
+             The versions are those of the Workshop items. get-libs.sh fetches older public builds, and Maven takes the jar whatever it says. -->
         <dependency>
             <groupId>basemod</groupId>
             <artifactId>basemod</artifactId>
